@@ -1,0 +1,64 @@
+Round,TeamA,PctA,TeamB,PctB
+R64,Duke,98,Siena,2
+R64,Ohio St.,59,TCU,41
+R64,St. John's,88,Northern Iowa,12
+R64,Kansas,93,Cal Baptist,7
+R64,Louisville,61,South Florida,39
+R64,Michigan St.,95,North Dakota St.,5
+R64,UCLA,66,UCF,34
+R64,Connecticut,96,Furman,4
+R64,Florida,98,Prairie View A&M,2
+R64,Clemson,41,Iowa,59
+R64,Vanderbilt,83,McNeese St.,17
+R64,Nebraska,87,Troy,13
+R64,North Carolina,68,VCU,32
+R64,Illinois,92,Penn,8
+R64,Saint Mary's,54,Texas A&M,46
+R64,Houston,97,Idaho,3
+R64,Arizona,97,LIU,3
+R64,Villanova,51,Utah St.,49
+R64,Wisconsin,83,High Point,17
+R64,Arkansas,92,Hawaii,8
+R64,BYU,75,Texas,25
+R64,Gonzaga,95,Kennesaw St.,5
+R64,Miami FL,61,Missouri,39
+R64,Purdue,96,Queens,4
+R64,Michigan,98,Howard,2
+R64,Georgia,56,Saint Louis,44
+R64,Texas Tech,77,Akron,23
+R64,Alabama,89,Hofstra,11
+R64,Tennessee,83,Miami OH,17
+R64,Virginia,95,Wright St.,5
+R64,Kentucky,69,Santa Clara,31
+R64,Iowa St.,96,Tennessee St.,4
+R32,Duke,96,Ohio St.,4
+R32,St. John's,53,Kansas,47
+R32,Louisville,18,Michigan St.,82
+R32,UCLA,17,Connecticut,83
+R32,Florida,95,Iowa,5
+R32,Vanderbilt,59,Nebraska,41
+R32,North Carolina,26,Illinois,74
+R32,Saint Mary's,8,Houston,92
+R32,Arizona,95,Villanova,5
+R32,Wisconsin,36,Arkansas,64
+R32,BYU,30,Gonzaga,70
+R32,Miami FL,14,Purdue,86
+R32,Michigan,96,Georgia,4
+R32,Texas Tech,45,Alabama,55
+R32,Tennessee,32,Virginia,68
+R32,Kentucky,17,Iowa St.,83
+S16,Duke,88,St. John's,12
+S16,Michigan St.,43,Connecticut,57
+S16,Florida,84,Vanderbilt,16
+S16,Illinois,29,Houston,71
+S16,Arizona,84,Arkansas,16
+S16,Gonzaga,39,Purdue,61
+S16,Michigan,90,Alabama,10
+S16,Virginia,33,Iowa St.,67
+E8,Duke,80,Connecticut,20
+E8,Florida,52,Houston,48
+E8,Arizona,79,Purdue,21
+E8,Michigan,73,Iowa St.,27
+F4,Duke,73,Florida,27
+F4,Arizona,56,Michigan,44
+NCG,Duke,53,Arizona,47
