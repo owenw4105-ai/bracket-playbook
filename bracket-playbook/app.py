@@ -4,12 +4,18 @@ Run locally:  streamlit run app.py
 Flow: start a group (name + how many people) -> one link for the whole group ->
 each person claims a set of brackets -> enters them round by round on ESPN.
 Groups, claims and progress are saved in the groups/ folder (see group_store.py)."""
-import streamlit as st, pandas as pd, numpy as np, json, os, glob, html, secrets
+import streamlit as st, pandas as pd, numpy as np, json, os, glob, html, secrets, re
+import datetime as dt
+from zoneinfo import ZoneInfo
+from concurrent.futures import ThreadPoolExecutor
 import mm_engine as E
 import group_store as G
+import tracker as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(os.path.join(HERE, 'app_config.json')))
+YEARS = CFG.get('years', {})
+CT = ZoneInfo('America/Chicago')
 PUB_COLS = ['Pub_R32', 'Pub_S16', 'Pub_E8', 'Pub_F4', 'Pub_Final', 'Pub_Champ']
 ADVANCES_TO = ['Round of 32', 'Sweet 16', 'Elite 8', 'Final Four', 'Title game', 'Champion']
 ROUND_LABELS = ['Round of 64', 'Round of 32', 'Sweet 16', 'Elite 8', 'Final Four', 'Championship']
@@ -30,7 +36,7 @@ def go(**params):
 
 # ------------------------------------------------------------------ data + build (unchanged engine call order)
 FIELDS = sorted(os.path.basename(f)[:-4] for f in glob.glob(os.path.join(HERE, 'fields', '*.csv'))
-                if 'TEMPLATE' not in f and not f.endswith('_public.csv'))
+                if 'TEMPLATE' not in f and not f.endswith(('_public.csv', '_results.csv')))
 
 @st.cache_data
 def load_field(name):
@@ -73,10 +79,26 @@ def hero(kicker, title, desc):
 def goal_text(s):
     return "the ESPN national top 1%" if s['goal'] == 'espn' else f"winning a {s['pool']:,}-entry pool"
 
+def lock_time(year):
+    v = YEARS.get(str(year), {}).get('lock')
+    return dt.datetime.fromisoformat(v) if v else None
+
+def countdown(year, extra=''):
+    """'Brackets lock in …' banner, only before the lock time."""
+    t = lock_time(year); now = dt.datetime.now(dt.timezone.utc)
+    if not t or now >= t: return
+    d = t - now; days, hrs, mins = d.days, d.seconds // 3600, d.seconds % 3600 // 60
+    left = f"{days} day{'s' * (days != 1)}, {hrs} hr" if days else f"{hrs} hr {mins} min"
+    when = t.astimezone(CT).strftime('%a %b %d, %I:%M %p CT').replace(' 0', ' ')
+    st.markdown(f'<div class="bp-banner"><div>⏰ <strong>{year} brackets lock in {left}</strong></div>'
+                f'<div class="bp-small">{esc(when)}{extra}</div></div>', unsafe_allow_html=True)
+
 # ================================================================== HOME: start or open a group
 if not code:
     hero("March Madness", "Bracket Playbook",
          "Smart brackets for your group. Start a group, send one link, and everyone claims their set of brackets.")
+    _next = [y for y in sorted(YEARS) if (lock_time(y) or dt.datetime.min.replace(tzinfo=dt.timezone.utc)) > dt.datetime.now(dt.timezone.utc)]
+    if _next: countdown(_next[0])
     with st.container(border=True):
         st.markdown("### Start a group")
         name = st.text_input("Group name", placeholder="Williams Family")
@@ -144,6 +166,11 @@ def load_logos():
     if not os.path.exists(p): return {}
     c = pd.read_csv(p); return {t: str(u) for t, u in zip(c.Team, c.Logo) if isinstance(u, str) and u.startswith('https://')}
 LOGOS = load_logos()
+@st.cache_data
+def load_espn_ids():
+    p = os.path.join(HERE, 'team_logos.csv')
+    if not os.path.exists(p): return {}
+    c = pd.read_csv(p, dtype={'ESPN_ID': str}); return {t: str(i) for t, i in zip(c.Team, c.ESPN_ID) if isinstance(i, str) and i.isdigit()}
 def badge(p):
     abbr, pri, sec = colors_of(p)
     url = LOGOS.get(team_of[p])
@@ -165,6 +192,39 @@ def is_upset(b, g):
 
 def set_brackets(k): return np.where(owner == k - 1)[0]
 
+# ---- bracket names to type on ESPN, e.g. "Williams 2-7" = set 2, bracket 7
+SHORT = (re.sub(r'[^A-Za-z0-9]', '', grp['name'].split()[0]) if grp['name'].split() else '')[:12] or 'Group'
+def bname(k, j): return f"{SHORT} {k}-{j}"
+JNUM = np.zeros(len(B), int)
+for _k in range(1, S['people'] + 1):
+    for _j, _i in enumerate(set_brackets(_k), 1): JNUM[_i] = _j
+def bname_i(i): return bname(owner[i] + 1, JNUM[i])
+
+# ---- live results (ESPN scoreboard + fields/<year>_results.csv); refreshed every 3 minutes
+@st.cache_data(ttl=180, show_spinner=False)
+def espn_games(year, today):
+    yc = YEARS.get(str(year), {})
+    if not (yc.get('first_day') and yc.get('last_day')): return []
+    d0 = dt.date.fromisoformat(yc['first_day']); d1 = min(dt.date.fromisoformat(yc['last_day']), dt.date.fromisoformat(today))
+    if d1 < d0: return []
+    days = [(d0 + dt.timedelta(i)).strftime('%Y%m%d') for i in range((d1 - d0).days + 1)]
+    with ThreadPoolExecutor(8) as ex: lists = list(ex.map(T.fetch_day, days))
+    return [g for L in lists for g in L]
+
+def load_results():
+    pos = {t: i for i, t in enumerate(team_of)}
+    ids = {i: pos[t] for t, i in load_espn_ids().items() if t in pos}
+    pairs = T.pairs_from_espn(espn_games(S['field'], dt.datetime.now(CT).date().isoformat()), ids)
+    bad, f = [], os.path.join(HERE, 'fields', S['field'] + '_results.csv')
+    if os.path.exists(f):
+        p, bad = T.pairs_from_file(pd.read_csv(f), pos); pairs.update(p)
+    return T.resolve(pairs), bad
+RES, RES_BAD = load_results()
+TRACKING = bool((RES >= 0).any())
+if TRACKING:
+    SCORE, BEST, ALIVE = T.standings(B, RES)
+    OUT = T.eliminated(RES)
+
 def champion_mix(idx):
     vals, cnt = np.unique(B[idx, 62], return_counts=True); rows = []
     for p, c in sorted(zip(vals, cnt), key=lambda x: (-x[1], team_of[x[0]])):
@@ -173,8 +233,8 @@ def champion_mix(idx):
                     f'<div class="bp-mix-count">{c}</div></div>')
     return '<div class="bp-mix">' + ''.join(rows) + '</div>'
 
-def long_rows(person, n, b):
-    return [{'Person': person, 'Bracket': n, 'Round': ADVANCES_TO[E.GAME_ROUND[g]],
+def long_rows(person, n, b, k=None):
+    return [{'Person': person, 'Bracket': n, 'ESPN name': bname(k, n) if k else '', 'Round': ADVANCES_TO[E.GAME_ROUND[g]],
              'Region': region_name[E.REGIONS[b[g] // 16]] if E.GAME_ROUND[g] < 4 else 'Final Four',
              'Game': g + 1, 'Pick': label(b[g]), 'Upset': is_upset(b, g)} for g in range(63)]
 
@@ -183,10 +243,38 @@ if not set_view:
     claimed = sum(1 for s in grp['sets'].values() if s['claimed_by'])
     hero(f"{S['field']} March Madness", grp['name'],
          f"{S['people']} sets of {S['per']} brackets, built together to go for {goal_text(S)}. Claim yours below.")
+    left = [(grp['sets'][str(k)]['claimed_by'], len(set_brackets(k)) - len(grp['sets'][str(k)]['entered']), k)
+            for k in range(1, S['people'] + 1)]
+    todo = [f"{esc(nm)} ({n} left)" if nm else f"Set {k} (not claimed)" for nm, n, k in left if not nm or n > 0]
+    countdown(S['field'], ("<br>Still to finish: " + ", ".join(todo)) if todo else "<br>✅ Everyone's done!")
+    if TRACKING:
+        played = int((RES >= 0).sum())
+        if RES[62] >= 0: head = f"Final · {esc(team_of[RES[62]])} won it all"
+        else: head = f"Live tracker · {played} of 63 games played"
+        order = np.lexsort((-BEST, -SCORE))
+        rows = []
+        for rank, i in enumerate(order[:5], 1):
+            ch = int(B[i, 62])
+            rows.append(f'<div class="bp-lb-row"><div class="bp-lb-rank">{rank}</div>'
+                        f'<div class="bp-lb-who"><div class="bp-lb-name">{esc(grp["sets"][str(owner[i] + 1)]["claimed_by"] or f"Set {owner[i] + 1}")}'
+                        f' · {esc(bname_i(i))}</div><div class="bp-small{"" if ALIVE[i] else " bp-out"}">🏆 {esc(team_of[ch])}{"" if ALIVE[i] else " (out)"}</div></div>'
+                        f'<div class="bp-lb-pts"><strong>{SCORE[i]:,}</strong><span>max {BEST[i]:,}</span></div></div>')
+        people_rows = []
+        for k in range(1, S['people'] + 1):
+            idx = set_brackets(k)
+            people_rows.append({'Person': grp['sets'][str(k)]['claimed_by'] or f"Set {k}", 'Best score': int(SCORE[idx].max()),
+                                'Best possible': int(BEST[idx].max()), 'Champs alive': f"{int(ALIVE[idx].sum())} of {len(idx)}"})
+        with st.container(border=True):
+            st.markdown(f'<div class="bp-label">{head}</div><div class="bp-lb">' + ''.join(rows) + '</div>', unsafe_allow_html=True)
+            st.dataframe(pd.DataFrame(people_rows).sort_values('Best score', ascending=False), hide_index=True, width="stretch")
+            st.caption("Points use ESPN scoring (10-20-40-80-160-320). Max = best score still possible. Scores update every few minutes.")
+            if RES_BAD: st.caption("Couldn't match these results: " + "; ".join(RES_BAD))
     st.markdown(f'<div class="bp-share"><div class="bp-label">Group code</div><div class="bp-code">{esc(code)}</div>'
-                f'<div class="bp-small">Send everyone the link below. Anyone can also open the app and type this code.</div></div>',
+                f'<div class="bp-small">Copy this invite and paste it in your group chat (copy icon on the right).</div></div>',
                 unsafe_allow_html=True)
-    st.code(group_link if base else f"?g={code}", language=None)
+    invite = (f"Join our March Madness brackets 🏀\n{group_link if base else 'Open Bracket Playbook'}\nGroup code: {code}\n"
+              f"Claim a set with your name, then copy the picks into ESPN.")
+    st.code(invite, language=None, wrap_lines=True)
     st.markdown(f"#### Sets · {claimed} of {S['people']} claimed")
     for k in range(1, S['people'] + 1):
         s = grp['sets'][str(k)]; mine = set_brackets(k); n_done = len(s['entered'])
@@ -218,7 +306,7 @@ if not set_view:
         st.dataframe(adv.sort_values('Model %', ascending=False).head(10).round(1), hide_index=True, width="stretch")
     with st.expander("Download everything"):
         rows = [r for k in range(1, S['people'] + 1) for n, i in enumerate(set_brackets(k), 1)
-                for r in long_rows(grp['sets'][str(k)]['claimed_by'] or f"Set {k}", n, B[i])]
+                for r in long_rows(grp['sets'][str(k)]['claimed_by'] or f"Set {k}", n, B[i], k)]
         st.download_button("Download all picks (CSV)", pd.DataFrame(rows).to_csv(index=False), f"{code}_all_picks.csv", "text/csv", width="stretch")
     if st.button("← Start a different group", width="stretch"): go()
     st.stop()
@@ -245,15 +333,21 @@ st.markdown(f'<div class="bp-progress"><div class="bp-progress-head"><span>Enter
 if len(entered) == count: st.success("All done! Every bracket in this set is entered. 🎉")
 
 nav = st.session_state.setdefault(f"nav_{code}_{k}", {'n': next((j for j in range(1, count + 1) if j not in entered), 1), 'r': 0})
-def pick_label(j): return f"Bracket {j} · 🏆 {label(B[mine[j-1], 62])}" + ("  ✓ entered" if j in entered else "")
+def pick_label(j):
+    i = mine[j - 1]; pts = f" · {SCORE[i]:,} pts" if TRACKING else ""
+    return f"{bname(k, j)} · 🏆 {label(B[i, 62])}{pts}" + ("  ✓ entered" if j in entered else "")
 n = st.selectbox("Bracket", list(range(1, count + 1)), index=nav['n'] - 1, format_func=pick_label)
 if n != nav['n']: nav.update(n=n, r=0)
 b = B[mine[n - 1]]
+STAT = T.pick_status(b, RES) if TRACKING else [''] * 63
 final_opp = b[61] if b[60] == b[62] else b[60]
 _cp = colors_of(b[62])
 st.markdown(f'<div class="bp-champion" style="border-color:{_cp[1]};background:linear-gradient(115deg,{_cp[1]}55,#192333 70%)"><div class="bp-champion-main"><div class="bp-champion-label">Bracket {n} of {count} · Champion</div>'
             f'<div class="bp-champion-name">{team_html(b[62])}</div><div class="bp-champion-meta">Beats {esc(team_of[final_opp])} in the title game · '
-            f'Final Four: {esc(", ".join(team_of[b[g]] for g in (56, 57, 58, 59)))}</div></div>'
+            f'Final Four: {esc(", ".join(team_of[b[g]] for g in (56, 57, 58, 59)))}</div>'
+            + (f'<div class="bp-champion-meta"><strong>{SCORE[mine[n-1]]:,} pts</strong> · max {BEST[mine[n-1]]:,} · '
+               f'{"champion still alive" if ALIVE[mine[n-1]] else "champion is out"}</div>' if TRACKING else '')
+            + f'<div class="bp-champion-meta">Name it on ESPN: <strong>{esc(bname(k, n))}</strong></div></div>'
             f'<div class="bp-status{" done" if n in entered else ""}">{"✓ Entered" if n in entered else ""}</div></div>', unsafe_allow_html=True)
 
 tab_enter, tab_tree = st.tabs(["Enter picks", "See bracket"])
@@ -270,9 +364,10 @@ with tab_enter:
         if reg and reg != last_region:
             parts.append(f'<div class="bp-region-label">{esc(reg)}</div>'); last_region = reg
         a, c = contestants(b, g); w = int(b[g]); l = c if w == a else a; up = is_upset(b, g)
-        parts.append(f'<div class="bp-pick{" upset" if up else ""}"><div class="bp-pick-name"><div class="bp-pick-winner">{team_html(w)}</div>'
+        stt = STAT[g]
+        parts.append(f'<div class="bp-pick{" upset" if up else ""}{" " + stt if stt else ""}"><div class="bp-pick-name"><div class="bp-pick-winner">{team_html(w)}</div>'
                      f'<div class="bp-pick-loser">over ({seed_of[l]}) {esc(team_of[l])}</div></div>'
-                     f'<div class="bp-pick-mark">{"<small>UPSET</small>" if up else "✓"}</div></div>')
+                     f'<div class="bp-pick-mark">{"✓" if stt == "hit" else "✗" if stt == "miss" else ("<small>UPSET</small>" if up else "✓")}</div></div>')
     st.markdown('<div class="bp-picklist">' + ''.join(parts) + '</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     if r > 0 and c1.button("← Back", width="stretch"): nav['r'] = r - 1; st.rerun()
@@ -293,14 +388,14 @@ with tab_tree:
         for rr in range(4):
             gs = list(range(E.ROUND_START[rr] + i * (8 >> rr), E.ROUND_START[rr] + (i + 1) * (8 >> rr)))
             rows.append(f'<div class="bp-tree-col"><div class="bp-label">{ADVANCES_TO[rr]}</div>' +
-                        ''.join(f'<div class="bp-mini{" upset" if is_upset(b, g) else ""}">{team_html(b[g])}</div>' for g in gs) + '</div>')
+                        ''.join(f'<div class="bp-mini{" upset" if is_upset(b, g) else ""}{" " + STAT[g] if STAT[g] else ""}">{team_html(b[g])}</div>' for g in gs) + '</div>')
         st.markdown(f'<div class="bp-region-label">{esc(region_name[s_])}</div><div class="bp-tree-scroll"><div class="bp-tree-row">{"".join(rows)}</div></div>',
                     unsafe_allow_html=True)
-    st.caption("Orange = upset pick. Swipe sideways if a region doesn't fit.")
+    st.caption("Orange = upset pick." + (" Green = right, faded = wrong or team out." if TRACKING else "") + " Swipe sideways if a region doesn't fit.")
 
 with st.expander("More: champion mix, download, give up this set"):
     st.markdown(champion_mix(mine), unsafe_allow_html=True)
-    rows = [r_ for j, i in enumerate(mine, 1) for r_ in long_rows(owner_name, j, B[i])]
+    rows = [r_ for j, i in enumerate(mine, 1) for r_ in long_rows(owner_name, j, B[i], k)]
     st.download_button("Download my picks (CSV)", pd.DataFrame(rows).to_csv(index=False), f"{owner_name}_brackets.csv", "text/csv", width="stretch")
     if st.button(f"Release this set (not {owner_name}?)", width="stretch"):
         G.release(code, k); go(g=code)

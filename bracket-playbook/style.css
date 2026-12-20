@@ -171,3 +171,21 @@ button[kind="primary"] p, button[data-testid="stBaseButton-primary"] p { color:#
 .bp-mini .bp-logo { width:26px; height:26px; }
 .bp-champion-name .bp-logo { width:46px; height:46px; }
 .bp-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:1.7rem; font-weight:800; color:var(--bp-accent); letter-spacing:.04em; margin:2px 0 6px; overflow-wrap:anywhere; }
+/* countdown, live tracker, results marks */
+.bp-banner { background:linear-gradient(115deg,#4A3420,#1A2232 75%); border:1px solid var(--bp-accent); border-radius:10px; padding:10px 14px; margin:0 0 12px; color:var(--bp-ink); }
+.bp-banner strong { color:#FFD9A8; }
+.bp-lb { display:flex; flex-direction:column; gap:6px; margin:4px 0 10px; }
+.bp-lb-row { display:flex; align-items:center; gap:10px; background:#182231; border:1px solid #2C3A50; border-radius:9px; padding:8px 10px; }
+.bp-lb-rank { width:26px; height:26px; border-radius:999px; background:var(--bp-accent); color:#1A1306; font-weight:900; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+.bp-lb-who { flex:1; min-width:0; }
+.bp-lb-name { font-weight:800; color:var(--bp-ink); overflow-wrap:anywhere; }
+.bp-lb-pts { text-align:right; flex:0 0 auto; }
+.bp-lb-pts strong { display:block; color:var(--bp-green); font-size:1.1rem; font-variant-numeric:tabular-nums; }
+.bp-lb-pts span { color:var(--bp-muted); font-size:.72rem; }
+.bp-out { text-decoration:line-through; opacity:.7; }
+.bp-pick.hit { border-color:#2F7D5B; background:#16302A; }
+.bp-pick.miss { opacity:.5; }
+.bp-pick.miss .bp-team-name { text-decoration:line-through; }
+.bp-pick.miss .bp-pick-mark { color:#FF8A8A; }
+.bp-mini.hit { border-color:var(--bp-green); background:#16302A; }
+.bp-mini.miss { opacity:.45; text-decoration:line-through; }

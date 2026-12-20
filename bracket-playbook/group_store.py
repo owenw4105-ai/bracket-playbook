@@ -50,7 +50,7 @@ class SheetStore:
         return json.loads(self.ws.cell(r, 2).value) if r else None
     def write(self, code, data):
         code = clean_code(code); r = self._row(code); vals = [code, json.dumps(data), time.strftime('%Y-%m-%d %H:%M')]
-        if r: self.ws.update(f'A{r}:C{r}', [vals])
+        if r: self.ws.update(range_name=f'A{r}:C{r}', values=[vals])
         else: self.ws.append_row(vals)
     def locked(self, code, fn):
         data = self.read(code); out = fn(data); self.write(code, data); return out   # reads fresh right before writing
