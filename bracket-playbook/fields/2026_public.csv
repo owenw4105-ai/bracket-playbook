@@ -1,64 +1,65 @@
-Round,TeamA,PctA,TeamB,PctB
-R64,Duke,98,Siena,2
-R64,Ohio St.,59,TCU,41
-R64,St. John's,88,Northern Iowa,12
-R64,Kansas,93,Cal Baptist,7
-R64,Louisville,61,South Florida,39
-R64,Michigan St.,95,North Dakota St.,5
-R64,UCLA,66,UCF,34
-R64,Connecticut,96,Furman,4
-R64,Florida,98,Prairie View A&M,2
-R64,Clemson,41,Iowa,59
-R64,Vanderbilt,83,McNeese St.,17
-R64,Nebraska,87,Troy,13
-R64,North Carolina,68,VCU,32
-R64,Illinois,92,Penn,8
-R64,Saint Mary's,54,Texas A&M,46
-R64,Houston,97,Idaho,3
-R64,Arizona,97,LIU,3
-R64,Villanova,51,Utah St.,49
-R64,Wisconsin,83,High Point,17
-R64,Arkansas,92,Hawaii,8
-R64,BYU,75,Texas,25
-R64,Gonzaga,95,Kennesaw St.,5
-R64,Miami FL,61,Missouri,39
-R64,Purdue,96,Queens,4
-R64,Michigan,98,Howard,2
-R64,Georgia,56,Saint Louis,44
-R64,Texas Tech,77,Akron,23
-R64,Alabama,89,Hofstra,11
-R64,Tennessee,83,Miami OH,17
-R64,Virginia,95,Wright St.,5
-R64,Kentucky,69,Santa Clara,31
-R64,Iowa St.,96,Tennessee St.,4
-R32,Duke,96,Ohio St.,4
-R32,St. John's,53,Kansas,47
-R32,Louisville,18,Michigan St.,82
-R32,UCLA,17,Connecticut,83
-R32,Florida,95,Iowa,5
-R32,Vanderbilt,59,Nebraska,41
-R32,North Carolina,26,Illinois,74
-R32,Saint Mary's,8,Houston,92
-R32,Arizona,95,Villanova,5
-R32,Wisconsin,36,Arkansas,64
-R32,BYU,30,Gonzaga,70
-R32,Miami FL,14,Purdue,86
-R32,Michigan,96,Georgia,4
-R32,Texas Tech,45,Alabama,55
-R32,Tennessee,32,Virginia,68
-R32,Kentucky,17,Iowa St.,83
-S16,Duke,88,St. John's,12
-S16,Michigan St.,43,Connecticut,57
-S16,Florida,84,Vanderbilt,16
-S16,Illinois,29,Houston,71
-S16,Arizona,84,Arkansas,16
-S16,Gonzaga,39,Purdue,61
-S16,Michigan,90,Alabama,10
-S16,Virginia,33,Iowa St.,67
-E8,Duke,80,Connecticut,20
-E8,Florida,52,Houston,48
-E8,Arizona,79,Purdue,21
-E8,Michigan,73,Iowa St.,27
-F4,Duke,73,Florida,27
-F4,Arizona,56,Michigan,44
-NCG,Duke,53,Arizona,47
+Team,Pub_R32,Pub_S16,Pub_E8,Pub_F4,Pub_Final,Pub_Champ
+Duke,98.08,92.58,76.28,59.48,42.13,23.1
+Siena,1.92,0.97,0.65,0.5,0.31,0.12
+Ohio St.,58.83,4.1,1.83,0.86,0.49,0.31
+TCU,41.17,2.35,0.84,0.35,0.15,0.07
+St. John's,87.87,51.03,10.92,5.85,2.46,1.15
+Northern Iowa,12.13,2.59,0.43,0.17,0.07,0.03
+Kansas,92.88,44.57,8.68,4.26,2.01,1.03
+Cal Baptist,7.12,1.82,0.36,0.14,0.08,0.03
+Louisville,59.62,16.57,5.42,1.11,0.43,0.19
+South Florida,40.38,7.46,1.6,0.36,0.14,0.07
+Michigan St.,94.71,74.2,36.06,10.18,4.55,1.83
+North Dakota St.,5.29,1.77,0.39,0.14,0.06,0.03
+UCLA,66.48,15.81,6.18,1.23,0.5,0.25
+UCF,33.52,4.03,1.09,0.23,0.09,0.05
+Connecticut,96.38,78.7,48.46,14.96,7.88,3.89
+Furman,3.62,1.45,0.81,0.19,0.08,0.03
+Florida,98.07,89.98,72.55,38.52,15.65,7.62
+Prairie View A&M,1.93,0.92,0.61,0.46,0.17,0.07
+Clemson,41.41,4.26,1.97,0.73,0.23,0.12
+Iowa,58.59,4.85,2.04,0.65,0.22,0.11
+Vanderbilt,83.3,54.74,13.8,4.46,1.16,0.45
+McNeese St.,16.7,5.09,0.77,0.31,0.13,0.07
+Nebraska,86.32,37.37,7.76,2.67,0.85,0.43
+Troy,13.68,2.8,0.49,0.18,0.07,0.03
+North Carolina,67.26,23.23,7.58,2.92,0.95,0.54
+VCU,32.74,5.85,0.97,0.29,0.09,0.04
+Illinois,92.41,68.24,24.81,11.42,3.57,1.42
+Penn,7.59,2.68,0.71,0.28,0.11,0.05
+Saint Mary's,54.47,7.12,2.48,0.74,0.19,0.08
+Texas A&M,45.53,5.61,1.89,0.63,0.22,0.12
+Houston,96.72,85.85,60.75,35.52,14.85,6.36
+Idaho,3.28,1.42,0.81,0.23,0.1,0.04
+Arizona,97.49,91.36,73.85,56.63,36.96,20.85
+LIU,2.51,1.32,0.85,0.64,0.41,0.27
+Villanova,51.05,4.56,2.23,0.84,0.38,0.16
+Utah St.,48.95,2.76,1.04,0.35,0.13,0.06
+Wisconsin,82.67,33.72,6.63,2.96,1.16,0.56
+High Point,17.33,3.37,0.56,0.21,0.09,0.04
+Arkansas,91.95,60.21,14.18,8.98,4.1,1.97
+Hawaii,8.05,2.7,0.66,0.28,0.15,0.08
+BYU,73.13,26.8,10.9,2.46,1.04,0.5
+Texas,26.87,6.6,1.66,0.5,0.22,0.11
+Gonzaga,95.12,64.99,31.07,9.47,4.29,1.76
+Kennesaw St.,4.88,1.6,0.38,0.14,0.06,0.03
+Miami FL,61.36,13.24,5.01,1.34,0.57,0.25
+Missouri,38.64,5.96,1.64,0.39,0.16,0.08
+Purdue,96.38,79.31,48.48,14.6,6.89,3.01
+Queens,3.62,1.49,0.84,0.21,0.09,0.04
+Michigan,97.78,92.01,80.23,56.74,28.43,14.19
+Howard,2.22,1.07,0.69,0.51,0.18,0.09
+Georgia,56.3,3.95,1.71,0.73,0.3,0.15
+Saint Louis,43.7,2.98,1.4,0.53,0.19,0.09
+Texas Tech,77.14,40.87,6.39,2.63,0.83,0.33
+Akron,22.86,7.26,0.7,0.27,0.11,0.06
+Alabama,88.55,48.97,8.42,3.76,1.3,0.56
+Hofstra,11.45,2.9,0.47,0.18,0.07,0.03
+Tennessee,79.53,28.93,9.54,2.43,0.84,0.38
+Miami OH,20.47,6.01,1.76,0.59,0.27,0.17
+Virginia,94.89,63.48,25.85,7.96,2.63,1.01
+Wright St.,5.11,1.59,0.38,0.14,0.06,0.03
+Kentucky,68.95,16.16,6.75,1.99,0.82,0.42
+Santa Clara,31.05,4.01,1.23,0.32,0.11,0.05
+Iowa St.,95.9,78.28,53.65,20.98,7.08,2.88
+Tennessee St.,4.1,1.55,0.84,0.23,0.11,0.05
