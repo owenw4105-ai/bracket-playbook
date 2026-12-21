@@ -51,15 +51,19 @@ def load_field(name):
     df['pos'] = [order[(s, sd)] for s, sd in zip(df.Slot, df.Seed)]
     return df.sort_values('pos').reset_index(drop=True), []
 
-@st.cache_data(show_spinner="Simulating the tournament and building your brackets… (about 20 seconds)")
+@st.cache_data(show_spinner="Simulating the tournament and building your brackets… (20 seconds to 2 minutes for big groups)")
 def build(field_name, total, goal, pool, sims, seed):
     f, _ = load_field(field_name)
     rng = np.random.default_rng(seed)
     P = E.model_matrix(f.BADJ_EM.to_numpy(float), CFG['coef_per_point'])
     pairs_file = os.path.join(HERE, 'fields', field_name + '_public.csv')
     pub_given = f[PUB_COLS].apply(pd.to_numeric, errors='coerce') / 100 if set(PUB_COLS) <= set(f.columns) else None
-    if os.path.exists(pairs_file):
-        Ppub, pub_source = E.fit_public_pairs(f.Team.tolist(), pd.read_csv(pairs_file)), "ESPN People's Bracket picks"
+    pf = pd.read_csv(pairs_file) if os.path.exists(pairs_file) else None
+    if pf is not None and 'Team' in pf.columns and set(PUB_COLS) & set(pf.columns):
+        tgt = f[['Team']].merge(pf, on='Team', how='left').reindex(columns=PUB_COLS).apply(pd.to_numeric, errors='coerce') / 100
+        Ppub, pub_source = E.fit_public(tgt.to_numpy()), "ESPN Who Picked Whom numbers"
+    elif pf is not None and 'TeamA' in pf.columns:
+        Ppub, pub_source = E.fit_public_pairs(f.Team.tolist(), pf), "ESPN People's Bracket picks"
     elif pub_given is not None and pub_given.notna().values.sum() >= 64:
         Ppub, pub_source = E.fit_public(pub_given.to_numpy()), "ESPN Who Picked Whom numbers"
     else:
@@ -102,7 +106,7 @@ if not code:
     with st.container(border=True):
         st.markdown("### Start a group")
         name = st.text_input("Group name", placeholder="Williams Family")
-        people = st.number_input("How many people?", 1, 12, 4, help="Each person gets their own set of brackets.")
+        people = st.number_input("How many people?", 1, 25, 4, help="Each person gets their own set of brackets.")
         with st.expander("More options"):
             per = st.number_input("Brackets per person", 1, 25, 25, help="ESPN allows up to 25 per account.")
             goal_lbl = st.radio("What are you trying to win?", ["ESPN national leaderboard (top 1%)", "A private pool"])
